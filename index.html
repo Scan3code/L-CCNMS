@@ -29,6 +29,7 @@
 <body>
 <h2>Lọc KM vào file VBA</h2>
 <div class="sub">Chọn file VBA (.xlsm) trên máy và file CNMS. App tự tạo / ghi đè Sheet3, xóa sạch các tab A4, A6 rồi gắn công thức, ghi thẳng vào chính file đó. File CNMS được lưu vào Drive.</div>
+<button type="button" class="sm" onclick="ping()" style="margin-bottom:12px">&#128268; Kiểm tra kết nối</button>
 <div id="nosupport" class="box bad" style="display:none"><span class="err"><b>Trình duyệt này không ghi được thẳng vào file trên máy.</b> Hãy mở trang này bằng Chrome hoặc Edge trên máy tính.</span></div>
 
 <div class="card">
@@ -49,8 +50,8 @@
 
 <script>
 /* ====== CẤU HÌNH: sửa 2 dòng này ====== */
-var API_URL = 'https://script.google.com/macros/s/AKfycbwwS1DO4SRcgjF3JyozbdbG4N3BUTgFYJ7pU_zqzZNLUjkrfuczlFUDwYIGaAWgkgM/exec';
-var KEY = 'doi-chuoi-nay-thanh-mat-khau-rieng';   // phải GIỐNG HỆT VBA_KEY_ trong VbaExport.gs
+var API_URL = 'https://script.google.com/macros/s/AKfycbyoYF3L5rrT55wbM-idtHLowgJQwO_bAXt5QIIcrpxCxxSJXqZQ1-2Fs0L9waMsmMQo/exec';
+var KEY = 'km-lWWVxE9UNaRNY_w49zcOHc8o6FzE4f6F';   // phải GIỐNG HỆT VBA_KEY_ trong VbaExport.gs
 /* ====================================== */
 var H = null, HN = '', C = [], BUSY = false, PEND = 0;
 function $(i) { return document.getElementById(i); }
@@ -96,13 +97,23 @@ function pickC() {
   });
   $('fc').value = ''; drawC();
 }
-async function api(payload) {
+async function api(payload, step) {
   payload.key = KEY;
-  var r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-  var t = await r.text(), j;
-  try { j = JSON.parse(t); } catch (e) { throw new Error('Máy chủ trả về dữ liệu lạ. Kiểm tra API_URL và quyền truy cập "Anyone" của web app.'); }
+  var t0 = Date.now(), r, t, j;
+  try {
+    r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    t = await r.text();
+  } catch (e) {
+    throw new Error('Không nhận được phản hồi khi ' + (step || 'gọi web app') + ' (sau ' + Math.round((Date.now() - t0) / 1000) + ' giây). Thường do web app trả về trang lỗi / đăng nhập thay vì dữ liệu, hoặc kết nối bị ngắt. Bấm "Kiểm tra kết nối" ở trên để biết nguyên nhân.');
+  }
+  try { j = JSON.parse(t); } catch (e) { throw new Error('Web app trả về dữ liệu lạ khi ' + (step || 'gọi web app') + '. Kiểm tra API_URL và quyền "Anyone" của web app.'); }
   if (!j.ok) throw new Error(j.error || 'Lỗi không rõ');
   return j;
+}
+async function ping() {
+  say('<span class="spin"></span>Đang kiểm tra kết nối...');
+  try { await api({ action: 'ping' }, 'kiểm tra kết nối'); say('<b>Kết nối tốt.</b> Web app và KEY đều đúng.', ''); }
+  catch (e) { say('<span class="err">' + esc(e.message) + '</span>', 'bad'); }
 }
 function say(h, cls) { $('st').innerHTML = '<div class="box ' + (cls || 'wait') + '">' + h + '</div>'; }
 async function run() {
@@ -113,13 +124,13 @@ async function run() {
     catch (e) { throw new Error('Không ghi được vào file ' + HN + '. Hãy đóng file này trong Excel rồi bấm lại.'); }
     for (var i = 0; i < list.length; i++) {
       say('<span class="spin"></span>Đang lọc file ' + (i + 1) + '/' + list.length + ': <b>' + esc(list[i].name) + '</b><div class="hint">Mỗi file khoảng 1-2 phút, đừng đóng trang.</div>');
-      var r = await api({ action: 'filter', name: list[i].name, b64: list[i].b64, label: list[i].label });
+      var r = await api({ action: 'filter', name: list[i].name, b64: list[i].b64, label: list[i].label }, 'lọc file ' + list[i].name);
       rows = rows.concat(r.rows); tot += r.total; can += r.can; if (r.saved) saved++;
     }
     if (!rows.length) throw new Error('Không đọc được SKU nào từ các file đã chọn.');
     say('<span class="spin"></span>Đang tạo Sheet3 và gắn công thức...');
     var b64 = await readB64(await H.getFile());
-    var out = await api({ action: 'build', name: HN, b64: b64, rows: rows });
+    var out = await api({ action: 'build', name: HN, b64: b64, rows: rows }, 'tạo Sheet3 và gắn công thức');
     say('<span class="spin"></span>Đang ghi vào file ' + esc(HN) + '...');
     var bin = atob(out.b64), u = new Uint8Array(bin.length);
     for (var k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
