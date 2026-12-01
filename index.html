@@ -296,7 +296,7 @@ async function run() {
     B = out.batches || []; renderBat();
     say('<b>Xong!</b> Đã ghi thẳng vào <b>' + esc(HN) + '</b>.<ul><li>Sheet3: ' + tot + ' SKU mới, hiện có ' + B.length + ' đợt' + (out.replaced ? '' : ' (sheet mới)') + '</li>' +
       (out.notes && out.notes.length ? out.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') : '') +
-      '<li>Đã xóa sạch và gắn công thức: ' + esc(out.tabs.join(', ')) + '</li><li>File CNMS đã lưu vào Drive: ' + saved + '/' + list.length + '</li><li>Dòng cần xem lại: ' + can + '</li></ul><div class="hint">Mở file trong Excel để dùng.</div>', '');
+      (out.tabs.length ? '<li>Đã xóa sạch và gắn công thức: ' + esc(out.tabs.join(', ')) + '</li>' : '<li>Giữ nguyên các tab A4, A6 (không xóa)</li>') + '<li>File CNMS đã lưu vào Drive: ' + saved + '/' + list.length + '</li><li>Dòng cần xem lại: ' + can + '</li></ul><div class="hint">Mở file trong Excel để dùng.</div>', '');
     C = []; drawC(); loadStateQuiet();
   } catch (e) { say('<span class="err">' + esc(e.message) + '</span>', 'bad'); }
   BUSY = false; refresh();
