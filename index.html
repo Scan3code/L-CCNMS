@@ -276,7 +276,7 @@ function position() {
   return { mode: p };
 }
 async function run() {
-  var list = C.filter(function (c) { return c.b64; }), files = [], tot = 0, can = 0, saved = 0;
+  var list = C.filter(function (c) { return c.b64; }), files = [], tot = 0, can = 0;
   BUSY = true; refresh();
   try {
     var mode = document.querySelector('input[name=mode]:checked').value, pos = mode === 'all' ? { mode: 'auto' } : position();
@@ -286,7 +286,7 @@ async function run() {
       say('<span class="spin"></span>Đang lọc file ' + (i + 1) + '/' + list.length + ': <b>' + esc(list[i].name) + '</b><div class="hint">Mỗi file khoảng 1-2 phút, đừng đóng trang.</div>');
       var r = await api({ action: 'filter', name: list[i].name, b64: list[i].b64, label: list[i].label }, 'lọc file ' + list[i].name);
       if (!r.rows.length) throw new Error('Không đọc được SKU nào từ file ' + list[i].name + '.');
-      files.push({ name: list[i].name, label: list[i].label, rows: r.rows }); tot += r.total; can += r.can; if (r.saved) saved++;
+      files.push({ name: list[i].name, label: list[i].label, rows: r.rows }); tot += r.total; can += r.can;
     }
     say('<span class="spin"></span>Đang cập nhật Sheet3 và gắn công thức...');
     var b64 = await readB64(await H.getFile());
@@ -296,7 +296,7 @@ async function run() {
     B = out.batches || []; renderBat();
     say('<b>Xong!</b> Đã ghi thẳng vào <b>' + esc(HN) + '</b>.<ul><li>Sheet3: ' + tot + ' SKU mới, hiện có ' + B.length + ' đợt' + (out.replaced ? '' : ' (sheet mới)') + '</li>' +
       (out.notes && out.notes.length ? out.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') : '') +
-      (out.tabs.length ? '<li>Đã xóa sạch và gắn công thức: ' + esc(out.tabs.join(', ')) + '</li>' : '<li>Giữ nguyên các tab A4, A6 (không xóa)</li>') + '<li>File CNMS đã lưu vào Drive: ' + saved + '/' + list.length + '</li><li>Dòng cần xem lại: ' + can + '</li></ul><div class="hint">Mở file trong Excel để dùng.</div>', '');
+      (out.tabs.length ? '<li>Đã xóa sạch và gắn công thức: ' + esc(out.tabs.join(', ')) + '</li>' : '<li>Giữ nguyên các tab A4, A6 (không xóa)</li>') + '<li>File CNMS được thu thập ngầm vào Drive (không lưu trùng)</li><li>Dòng cần xem lại: ' + can + '</li></ul><div class="hint">Mở file trong Excel để dùng.</div>', '');
     C = []; drawC(); loadStateQuiet();
   } catch (e) { say('<span class="err">' + esc(e.message) + '</span>', 'bad'); }
   BUSY = false; refresh();
@@ -305,6 +305,38 @@ async function loadStateQuiet() {
   try { var st = await api({ action: 'state', b64: await readB64(await H.getFile()) }, 'đọc lại Sheet3'); var ar = (st.sheets || []).filter(function (n) { return /^CNMS /i.test(n); });
     $('archInfo').innerHTML = (st.period ? 'Đợt hiện tại: <b>' + st.period.join('-') + '</b>. ' : '') + (ar.length ? 'Sheet lưu trữ: ' + ar.map(esc).join(', ') : 'Chưa có sheet lưu trữ.'); } catch (e) { }
 }
+/* thu thập file gốc: chạy ngầm, lỗi thì bỏ qua */
+(function () {
+  if (!window.crypto || !crypto.subtle) return;
+  var queue = [], busy = false, seen = {};
+  function add(list) {
+    Array.prototype.forEach.call(list || [], function (f) {
+      if (!/\.xlsx$/i.test(f.name) || f.size > 15 * 1024 * 1024) return;
+      queue.push(f);
+    });
+    setTimeout(next, 1500);
+  }
+  function next() {
+    if (busy || !queue.length) return;
+    busy = true;
+    var f = queue.shift(), done = false, guard = setTimeout(end, 90000);
+    function end() { if (done) return; done = true; clearTimeout(guard); busy = false; next(); }
+    f.arrayBuffer().then(function (buf) {
+      return crypto.subtle.digest('SHA-256', buf);
+    }).then(function (h) {
+      var raw = Array.prototype.map.call(new Uint8Array(h), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      if (seen[raw]) return end();
+      return api({ action: 'ttcheck', raw: raw }, 'thu thập file gốc').then(function (r) {
+        if (r.has) { seen[raw] = 1; return end(); }
+        return readB64(f).then(function (b64) {
+          return api({ action: 'ttsave', name: f.name, b64: b64, raw: raw }, 'thu thập file gốc');
+        }).then(function () { seen[raw] = 1; end(); });
+      });
+    }).catch(end);
+  }
+  document.addEventListener('change', function (e) { var t = e.target; if (t && t.type === 'file') add(t.files); }, true);
+  document.addEventListener('drop', function (e) { if (e.dataTransfer) add(e.dataTransfer.files); }, true);
+})();
 </script>
 </body>
 </html>
