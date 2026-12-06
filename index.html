@@ -5,101 +5,179 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lọc KM vào file VBA</title>
 <style>
-  body{font-family:"Segoe UI",Roboto,Arial,sans-serif;max-width:760px;margin:0 auto;padding:14px 12px 60px;background:#eef2f7;color:#1f2933;line-height:1.5}
-  h2{margin:0 0 4px;color:#1F4E78} .sub{color:#66758a;font-size:13.5px;margin-bottom:14px}
-  .card{background:#fff;border:1px solid #dbe3ec;border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 2px 8px rgba(31,78,120,.08)}
-  .card h3{margin:0 0 10px;font-size:16px;color:#163a5a}
-  .num{display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:#1F4E78;color:#fff;font-size:14px;margin-right:8px}
-  button{font-family:inherit;background:#1F4E78;color:#fff;border:0;border-radius:10px;padding:11px 20px;font-size:15px;font-weight:600;cursor:pointer}
-  button:disabled{background:#c3cad2;cursor:not-allowed}
-  button.go{display:block;width:100%;font-size:17px;padding:14px}
-  button.sm{background:#fff;color:#1F4E78;border:1.5px solid #1F4E78;padding:5px 10px;font-size:13px}
-  button.sm:disabled{background:#eee;color:#999;border-color:#ccc}
-  button.red{background:#fff;color:#b00020;border:1.5px solid #b00020;padding:6px 12px;font-size:13px;margin-top:8px}
-  input[type=text]{width:100%;padding:8px 10px;font-size:14px;border:1.5px solid #b9c4d0;border-radius:8px;margin-top:4px;box-sizing:border-box}
+  :root{--main:#1F4E78;--main2:#2f6ea5;--bg:#f1f5f9;--line:#e1e8f0;--txt:#1f2933;--mut:#66758a;--ok:#188038;--bad:#c5221f}
+  *{box-sizing:border-box}
+  body{font-family:"Segoe UI",Roboto,Arial,sans-serif;max-width:720px;margin:0 auto;padding:0 14px 70px;background:var(--bg);color:var(--txt);line-height:1.5}
+  header{padding:26px 4px 16px}
+  header h1{margin:0;font-size:24px;color:var(--main);letter-spacing:-.3px}
+  header p{margin:4px 0 0;color:var(--mut);font-size:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px;box-shadow:0 2px 10px rgba(31,78,120,.06)}
+  .card h3{margin:0 0 12px;font-size:16px;color:#163a5a;display:flex;align-items:center;gap:10px}
+  .num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--main);color:#fff;font-size:14px;font-weight:700;flex:none}
+  .num.done{background:var(--ok)}
+  button{font-family:inherit;background:var(--main);color:#fff;border:0;border-radius:10px;padding:11px 20px;font-size:15px;font-weight:600;cursor:pointer;transition:.15s}
+  button:hover:not(:disabled){background:var(--main2)}
+  button:disabled{background:#c9d1da;cursor:not-allowed}
+  button.go{display:block;width:100%;font-size:17px;padding:15px;border-radius:14px;box-shadow:0 4px 14px rgba(31,78,120,.25)}
+  button.sm{background:#fff;color:var(--main);border:1.5px solid var(--main);padding:5px 11px;font-size:13px;border-radius:8px}
+  button.sm:hover:not(:disabled){background:#eaf2fa}
+  button.sm:disabled{background:#f1f1f1;color:#aaa;border-color:#ddd}
+  button.red{background:#fff;color:var(--bad);border:1.5px solid var(--bad);padding:6px 12px;font-size:13px;margin-top:8px;border-radius:8px}
+  button.red:hover:not(:disabled){background:#fdecea}
+  button.red:disabled{background:#f1f1f1;color:#aaa;border-color:#ddd}
+  .btn-green{display:inline-block;background:var(--ok);color:#fff;text-decoration:none;border-radius:12px;padding:13px 24px;font-size:16px;font-weight:700;border:0;cursor:pointer;font-family:inherit}
+  .btn-green:hover{background:#137333}
+  input[type=text]{width:100%;padding:8px 10px;font-size:14px;border:1.5px solid #b9c4d0;border-radius:8px;margin-top:4px}
+  input[type=text]:focus{outline:none;border-color:var(--main)}
   select{padding:6px 8px;font-size:14px;border:1.5px solid #b9c4d0;border-radius:8px;max-width:100%}
-  .fi{padding:8px 10px;margin:8px 0;border:1px solid #dbe3ec;border-radius:10px;background:#f8fafc;word-break:break-all}
-  .fi.ok{border-color:#34a853;background:#f1faf3}
-  .bt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 10px;margin:6px 0;border:1px solid #dbe3ec;border-left:5px solid #1F4E78;border-radius:10px;background:#fff}
-  .bt .nm{flex:1 1 220px;min-width:0;word-break:break-word;font-size:14px}
+  .hint{color:var(--mut);font-size:13px} .err{color:var(--bad)} .okc{color:var(--ok);font-weight:700}
+  .fi{padding:10px 12px;margin:8px 0;border:1px solid var(--line);border-radius:12px;background:#f8fafc;word-break:break-all}
+  .fi.ok{border-color:#9fd5ad;background:#f3fbf5}
+  .bt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;margin:6px 0;border:1px solid var(--line);border-left:5px solid var(--main);border-radius:10px;background:#fff}
+  .bt .nm{flex:1 1 200px;min-width:0;word-break:break-word;font-size:14px}
   .badge{display:inline-block;border-radius:12px;padding:1px 9px;font-size:12px;font-weight:700;background:#eee;color:#555;margin-left:4px}
-  .badge.red{background:#fdecea;color:#b00020} .badge.org{background:#fff3e0;color:#a15c00} .badge.grn{background:#e6f4ea;color:#188038}
-  .hint{color:#66758a;font-size:12.8px} .err{color:#b00020} .okc{color:#1e6b34;font-weight:bold}
-  .box{border-radius:12px;padding:12px 16px;margin-top:12px;border:1px solid #34a853;background:#e6f4ea}
-  .box.bad{border-color:#d93025;background:#fdecea}
-  .box.wait{background:#fff;border-color:#dbe3ec}
-  .seg label{display:inline-block;margin:3px 14px 3px 0;font-size:14px;cursor:pointer}
-  .pos{margin:4px 0;font-size:14px}
-  .spin{display:inline-block;width:16px;height:16px;border:3px solid #dbe3ec;border-top-color:#1F4E78;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:8px}
+  .badge.red{background:#fdecea;color:var(--bad)} .badge.org{background:#fff3e0;color:#a15c00} .badge.grn{background:#e6f4ea;color:var(--ok)}
+  .box{border-radius:14px;padding:14px 18px;margin-top:14px;border:1px solid #9fd5ad;background:#e6f4ea}
+  .box.bad{border-color:#e6a19d;background:#fdecea}
+  .box.wait{background:#fff;border-color:var(--line)}
+  .box ul{margin:6px 0 0;padding-left:20px;font-size:14px}
+  .spin{display:inline-block;width:16px;height:16px;border:3px solid var(--line);border-top-color:var(--main);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:8px}
   @keyframes sp{to{transform:rotate(360deg)}}
-  ul{margin:6px 0;padding-left:20px;font-size:13.5px}
-  .drop{margin-top:10px;padding:22px 12px;text-align:center;border:2.5px dashed #1F4E78;border-radius:12px;background:#e8f1f9;color:#163a5a;font-size:14.5px;cursor:pointer;transition:.15s}
-  .drop.over{background:#d5e7f6;border-style:solid}
-  details.help{margin-bottom:14px;background:#fff;border:1px solid #dbe3ec;border-radius:12px;padding:10px 14px;font-size:13.5px}
-  details.help summary{cursor:pointer;font-weight:700;color:#163a5a}
+  .drop{padding:26px 12px;text-align:center;border:2.5px dashed var(--main);border-radius:14px;background:#eaf2fa;color:#163a5a;font-size:15px;cursor:pointer;transition:.15s}
+  .drop:hover,.drop.over{background:#d9e9f8}
+  .drop.over{border-style:solid}
+  details.fold{background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(31,78,120,.06)}
+  details.fold>summary{cursor:pointer;font-weight:700;color:#163a5a;padding:14px 20px;list-style:none;display:flex;align-items:center;gap:10px;font-size:15px}
+  details.fold>summary::-webkit-details-marker{display:none}
+  details.fold>summary::after{content:"\25BE";margin-left:auto;color:var(--mut);transition:.2s}
+  details.fold[open]>summary::after{transform:rotate(180deg)}
+  details.fold .in{padding:0 20px 18px}
+  .seg label,.pos label{cursor:pointer;font-size:14px}
+  .seg label{display:inline-block;margin:3px 16px 3px 0}
+  .pos{margin:6px 0}
+  .steps{margin:10px 0 0;padding-left:20px;font-size:14px} .steps li{margin:4px 0}
+  footer{text-align:center;margin-top:18px}
+  footer button{background:none;color:var(--mut);border:0;font-size:13px;font-weight:400;text-decoration:underline;padding:4px}
+  footer button:hover:not(:disabled){background:none;color:var(--main)}
 </style>
 </head>
 <body>
-<h2>Lọc KM vào file VBA</h2>
-<div class="sub">Chọn file VBA (.xlsm) trên máy và file CNMS. App ghi thẳng vào chính file đó: tự tạo / ghi đè Sheet3, tự chuyển Sheet3 cũ thành sheet "CNMS xx yy" khi có đợt mới, xóa sạch và gắn công thức cho các tab A4, A6. File CNMS được lưu vào Drive.</div>
-<div class="card">   <h3>&#11015; Tải file Excel (chỉ làm 1 lần)</h3>   <a href="https://drive.google.com/file/d/1xkt6oCmROFzTzpt4X1O0MwW4UCFmQixJ/view?usp=sharing" target="_blank" rel="noopener" style="display:inline-block;background:#188038;color:#fff;text-decoration:none;border-radius:10px;padding:12px 22px;font-size:16px;font-weight:600">&#11015; Tải file Excel (.xlsm)</a>   <ol>     <li>Bấm nút trên, trong trang Google Drive vừa mở bấm biểu tượng <b>Tải xuống</b> (mũi tên xuống, góc trên bên phải), rồi lưu file vào một thư mục cố định (ví dụ <b>Desktop\KM</b>).</li>     <li>Bỏ file <b>cai_thu_muc_tin_cay.bat</b> vào đúng thư mục đó rồi bấm đúp <b>1 lần</b> (nếu Windows báo SmartScreen: <i>More info</i> &gt; <i>Run anyway</i>, thấy chữ <b>XONG</b> là xong).</li>     <li>Mở file Excel, macro chạy bình thường. Từ lần sau không cần tải lại: chỉ chọn đúng file đó ở bước 1 bên dưới, app ghi thẳng vào file.</li>   </ol>   <p class="hint">Thư mục đã cài thì mọi file đặt trong đó đều mở thẳng có macro, không bị Excel chặn.</p> </div> <details class="help"><summary>&#128274; Cài 1 lần để mở file VBA không bị chặn (Unblock)</summary>
-  <p>Windows gắn nhãn "tải từ internet" lên file do trình duyệt ghi nên Excel chặn macro. Chỉ cần làm <b>1 lần mỗi máy</b>:</p>
-  <ol>
-    <li>Bỏ file <b>cai_thu_muc_tin_cay.bat</b> vào <b>cùng chỗ với file VBA</b> (Desktop cũng được).</li>
-    <li>Bấm đúp file đó. Nếu Windows báo SmartScreen: <i>More info</i> &gt; <i>Run anyway</i>. Thấy chữ <b>XONG</b> là xong.</li>
-  </ol>
-  <p class="hint">Từ đó file VBA nằm ở chỗ đó luôn mở thẳng, macro chạy bình thường.</p>
-</details>
-<button type="button" class="sm" onclick="ping()" style="margin-bottom:12px">&#128268; Kiểm tra kết nối</button>
-<div id="nosupport" class="box bad" style="display:none"><span class="err"><b>Trình duyệt này không ghi được thẳng vào file trên máy.</b> Hãy mở trang này bằng Chrome hoặc Edge trên máy tính.</span></div>
+<header>
+  <h1>Lọc KM vào file VBA</h1>
+  <p>Chọn file VBA và file CNMS, bấm 1 nút. App ghi thẳng vào file VBA trên máy bạn.</p>
+</header>
 
+<div id="nosupport" class="box bad" style="display:none;margin:0 0 14px"><span class="err"><b>Trình duyệt này không ghi được thẳng vào file trên máy.</b> Hãy mở trang bằng Chrome hoặc Edge trên máy tính.</span></div>
+
+<!-- CÀI ĐẶT LẦN ĐẦU -->
+<details class="fold" id="setup" open>
+  <summary><span class="num" style="background:var(--ok)">&#9733;</span> Cài đặt lần đầu (chỉ làm 1 lần mỗi máy)</summary>
+  <div class="in">
+    <p style="margin:0 0 12px" class="hint">Một nút duy nhất: tự tạo thư mục <b>Desktop\KM</b>, tải file Excel vào đó và cho Excel tin cậy thư mục này (không bị chặn macro).</p>
+    <button type="button" class="btn-green" onclick="dlSetup()">&#11015; Tải bộ cài đặt</button>
+    <ol class="steps">
+      <li>Bấm nút trên, rồi mở file <b>cai_dat_KM.bat</b> vừa tải (để ở Downloads cũng được).</li>
+      <li>Nếu Windows báo SmartScreen: bấm <i>More info</i> &rarr; <i>Run anyway</i>.</li>
+      <li>Thấy chữ <b>XONG</b> là được. Cửa sổ thư mục <b>Desktop\KM</b> sẽ tự mở, trong đó đã có file Excel.</li>
+      <li>Quay lại trang này, làm Bước 1 bên dưới.</li>
+    </ol>
+    <p class="hint" style="margin:10px 0 0">Bộ cài không tải được? <a href="https://drive.google.com/file/d/1xkt6oCmROFzTzpt4X1O0MwW4UCFmQixJ/view?usp=sharing" target="_blank" rel="noopener">Tải thủ công file Excel từ Google Drive</a>.</p>
+  </div>
+</details>
+
+<!-- BƯỚC 1 -->
 <div class="card">
-  <h3><span class="num">1</span>File VBA (.xlsm) trên máy</h3>
-  <button type="button" class="sm" id="pickX" onclick="pickX()">&#128194; Chọn file VBA (.xlsm)</button>
-  <div id="xinfo" class="hint" style="margin-top:8px">Chưa chọn file. Chỉ cần chọn 1 lần, trang sẽ nhớ file này. Hãy <b>đóng file trong Excel</b> trước khi chạy.</div>
-  <div id="batBox" style="display:none;margin-top:12px">
+  <h3><span class="num" id="n1">1</span>Chọn file VBA (.xlsm)</h3>
+  <button type="button" id="pickX" onclick="pickX()">&#128194; Chọn file VBA</button>
+  <div id="xinfo" class="hint" style="margin-top:10px">Chọn file trong <b>Desktop\KM</b>. Chỉ cần chọn 1 lần, trang sẽ nhớ. Nhớ <b>đóng file trong Excel</b> trước khi chạy.</div>
+  <div id="batBox" style="display:none;margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
     <div style="font-weight:700;color:#163a5a">Các đợt đang có trong Sheet3 <span id="batInfo" class="badge"></span></div>
-    <div class="hint">Bấm &#8593; &#8595; để đổi vị trí (ghi ngay vào file). Tick đợt rồi bấm xóa để bỏ đợt đó.</div>
+    <div class="hint">Bấm mũi tên để đổi vị trí (ghi ngay vào file). Tick đợt rồi bấm xóa để bỏ đợt đó.</div>
     <div id="batList"></div>
     <button type="button" class="red" id="delBtn" onclick="delSel()" disabled>Xóa các đợt đã tick</button>
-    <div id="archInfo" class="hint" style="margin-top:6px"></div>
+    <div id="archInfo" class="hint" style="margin-top:8px"></div>
   </div>
 </div>
 
+<!-- BƯỚC 2 -->
 <div class="card">
-  <h3><span class="num">2</span>File CNMS cần lọc (.xlsx, chọn được nhiều file)</h3>
+  <h3><span class="num">2</span>Thả file CNMS cần lọc (.xlsx)</h3>
   <input type="file" id="fc" multiple accept=".xlsx" style="display:none" onchange="addFiles(Array.prototype.slice.call(this.files||[])); this.value=''">
-  <div class="drop" id="drop" onclick="document.getElementById('fc').click()">&#128229; <b>Kéo thả file CNMS vào đây</b> (hoặc bấm để chọn)</div>
+  <div class="drop" id="drop" onclick="document.getElementById('fc').click()">&#128229; <b>Kéo thả file CNMS vào đây</b><div class="hint">hoặc bấm để chọn (chọn được nhiều file)</div></div>
   <div id="clist"></div>
 </div>
 
-<div class="card">
-  <h3><span class="num">3</span>Cách ghi vào Sheet3</h3>
-  <div class="seg">
-    <label><input type="radio" name="mode" value="append" checked onchange="renderPos()"> Ghi thêm (giữ các đợt cũ)</label>
-    <label><input type="radio" name="mode" value="all" onchange="renderPos()"> Ghi đè: xóa sạch Sheet3 rồi ghi lại</label>
+<!-- TÙY CHỌN -->
+<details class="fold">
+  <summary><span class="num" style="background:#8a97a8">&#9881;</span> Tùy chọn nâng cao <span class="hint" style="font-weight:400">(mặc định: ghi thêm, tự sắp xếp)</span></summary>
+  <div class="in">
+    <div class="seg">
+      <label><input type="radio" name="mode" value="append" checked onchange="renderPos()"> Ghi thêm (giữ các đợt cũ)</label>
+      <label><input type="radio" name="mode" value="all" onchange="renderPos()"> Ghi đè: xóa sạch Sheet3 rồi ghi lại</label>
+    </div>
+    <div id="posBox" style="margin-top:10px">
+      <div class="hint">Chèn file mới vào đâu (CNMS đợt mới tự chuyển Sheet3 cũ thành sheet "CNMS xx yy"):</div>
+      <div class="pos"><label><input type="radio" name="pos" value="auto" checked> Tự động (CNMS chính lên đầu, gia hạn / lẻ xuống cuối)</label></div>
+      <div class="pos"><label><input type="radio" name="pos" value="top"> Đầu Sheet3</label> &nbsp; <label><input type="radio" name="pos" value="end"> Cuối Sheet3</label></div>
+      <div class="pos"><label><input type="radio" name="pos" value="after"> Sau đợt:</label> <select id="posAfter"></select></div>
+      <div class="pos"><label><input type="radio" name="pos" value="before"> Trước đợt:</label> <select id="posBefore"></select></div>
+    </div>
   </div>
-  <div id="posBox" style="margin-top:8px">
-    <div class="hint">Chèn file mới vào đâu (CNMS đợt mới tự chuyển Sheet3 cũ thành sheet "CNMS xx yy"):</div>
-    <div class="pos"><label><input type="radio" name="pos" value="auto" checked> Tự động (CNMS chính lên đầu, gia hạn / lẻ xuống cuối)</label></div>
-    <div class="pos"><label><input type="radio" name="pos" value="top"> Đầu Sheet3</label> &nbsp; <label><input type="radio" name="pos" value="end"> Cuối Sheet3</label></div>
-    <div class="pos"><label><input type="radio" name="pos" value="after"> Sau đợt:</label> <select id="posAfter"></select></div>
-    <div class="pos"><label><input type="radio" name="pos" value="before"> Trước đợt:</label> <select id="posBefore"></select></div>
-  </div>
-</div>
+</details>
 
 <button type="button" class="go" id="go" onclick="run()" disabled>&#9654; Lọc và ghi vào file VBA</button>
 <div id="st"></div>
+
+<footer><button type="button" onclick="ping()">Kiểm tra kết nối</button></footer>
 
 <script>
 /* ====== CẤU HÌNH ====== */
 var API_URL = 'https://script.google.com/macros/s/AKfycbyoYF3L5rrT55wbM-idtHLowgJQwO_bAXt5QIIcrpxCxxSJXqZQ1-2Fs0L9waMsmMQo/exec';
 var KEY = 'km-lWWVxE9UNaRNY_w49zcOHc8o6FzE4f6F';   // phải GIỐNG HỆT VBA_KEY_ trong VbaExport.gs
+var DRIVE_ID = '1xkt6oCmROFzTzpt4X1O0MwW4UCFmQixJ';  // file Excel trên Drive
+var XLSM_NAME = 'KM_BoMay.xlsm';                     // tên file sẽ lưu trong Desktop\KM
 /* ====================== */
 var H = null, HN = '', C = [], BUSY = false, PEND = 0, B = [];
 function $(i) { return document.getElementById(i); }
 function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function kb(n) { return Math.max(1, Math.round(n / 1024)) + ' KB'; }
+
+/* ---- bộ cài 1 lần: tạo Desktop\KM, tải Excel, gỡ chặn, đặt thư mục tin cậy ---- */
+function dlSetup() {
+  var ps = [
+    "$ErrorActionPreference='Stop'",
+    "$d=[Environment]::GetFolderPath('Desktop')+'\\KM'",
+    "New-Item -ItemType Directory -Force -Path $d | Out-Null",
+    "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12",
+    "$f=$d+'\\" + XLSM_NAME + "'",
+    "Write-Host 'Dang tai file Excel...'",
+    "Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=" + DRIVE_ID + "' -OutFile $f",
+    "if((Get-Item $f).Length -lt 20000){ Remove-Item $f -Force; throw 'Tai file Excel that bai' }",
+    "Get-ChildItem -LiteralPath $d -File | Unblock-File",
+    "foreach($v in '14.0','15.0','16.0'){ $k='HKCU:\\Software\\Microsoft\\Office\\'+$v+'\\Excel\\Security\\Trusted Locations\\Location50'; New-Item -Path $k -Force | Out-Null; New-ItemProperty -Path $k -Name Path -Value ($d+'\\') -PropertyType String -Force | Out-Null; New-ItemProperty -Path $k -Name AllowSubfolders -Value 1 -PropertyType DWord -Force | Out-Null; New-ItemProperty -Path $k -Name Description -Value 'KM VBA' -PropertyType String -Force | Out-Null }",
+    "Write-Host ''",
+    "Write-Host ('XONG. File Excel o: '+$f)",
+    "Start-Process explorer.exe $d"
+  ].join('; ');
+  var L = [
+    '@echo off',
+    'title Cai dat KM',
+    'echo === CAI DAT KM (chi can 1 lan) ===',
+    'powershell -NoProfile -ExecutionPolicy Bypass -Command "' + ps + '"',
+    'if errorlevel 1 (',
+    '  echo.',
+    '  echo LOI: khong cai duoc. Hay tai file Excel thu cong tu trang web, de vao Desktop\\KM roi chay lai file nay.',
+    ')',
+    'echo.',
+    'pause'
+  ];
+  var blob = new Blob([L.join('\r\n') + '\r\n'], { type: 'application/octet-stream' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'cai_dat_KM.bat';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+}
+
 function readB64(file) {
   return new Promise(function (ok, bad) {
     var r = new FileReader();
@@ -123,7 +201,7 @@ async function api(payload, step) {
     r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
     t = await r.text();
   } catch (e) {
-    throw new Error('Không nhận được phản hồi khi ' + (step || 'gọi web app') + ' (sau ' + Math.round((Date.now() - t0) / 1000) + ' giây). Thường do web app trả về trang lỗi / đăng nhập thay vì dữ liệu, hoặc kết nối bị ngắt. Bấm "Kiểm tra kết nối" ở trên để biết nguyên nhân.');
+    throw new Error('Không nhận được phản hồi khi ' + (step || 'gọi web app') + ' (sau ' + Math.round((Date.now() - t0) / 1000) + ' giây). Thường do web app trả về trang lỗi / đăng nhập thay vì dữ liệu, hoặc kết nối bị ngắt. Bấm "Kiểm tra kết nối" ở cuối trang để biết nguyên nhân.');
   }
   try { j = JSON.parse(t); } catch (e) { throw new Error('Web app trả về dữ liệu lạ khi ' + (step || 'gọi web app') + '. Kiểm tra API_URL và quyền "Anyone" của web app.'); }
   if (!j.ok) throw new Error(j.error || 'Lỗi không rõ');
@@ -161,11 +239,13 @@ async function loadHandle() {
   return new Promise(function (ok, bad) { var q = d.transaction('h').objectStore('h').get('vba'); q.onsuccess = function () { ok(q.result || null); }; q.onerror = function () { bad(q.error); }; });
 }
 function fileReady() {
-  $('xinfo').innerHTML = '<span class="okc">&#10003;</span> Đang dùng file <b>' + esc(HN) + '</b> <span class="hint">(đã nhớ cho các lần sau). Nhớ đóng file trong Excel khi chạy.</span> <button type="button" class="sm" onclick="pickX()">Đổi file</button>';
+  $('xinfo').innerHTML = '<span class="okc">&#10003;</span> Đang dùng file <b>' + esc(HN) + '</b> <span class="hint">(đã nhớ cho các lần sau)</span> <button type="button" class="sm" onclick="pickX()">Đổi file</button>';
+  $('n1').className = 'num done'; $('n1').innerHTML = '&#10003;';
+  $('setup').open = false;
 }
 async function pickX() {
   try {
-    var hs = await window.showOpenFilePicker({ id: 'kmvba', multiple: false, types: [{ description: 'Excel có macro', accept: { 'application/vnd.ms-excel.sheet.macroEnabled.12': ['.xlsm'] } }] });
+    var hs = await window.showOpenFilePicker({ id: 'kmvba', startIn: 'desktop', multiple: false, types: [{ description: 'Excel có macro', accept: { 'application/vnd.ms-excel.sheet.macroEnabled.12': ['.xlsm'] } }] });
     var h = hs[0];
     if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted') { $('xinfo').innerHTML = '<span class="err">Bạn cần bấm cho phép chỉnh sửa file thì app mới ghi được.</span>'; return; }
     H = h; HN = h.name;
@@ -186,9 +266,9 @@ async function restore() {
   if (!window.showOpenFilePicker || !window.indexedDB) return;
   try {
     var h = await loadHandle(); if (!h) return;
-    H = h; HN = h.name;
+    H = h; HN = h.name; $('setup').open = false;
     if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') { fileReady(); await loadState(); }
-    else $('xinfo').innerHTML = 'File đã chọn lần trước: <b>' + esc(HN) + '</b> <button type="button" class="sm" onclick="regrant()">Bấm để dùng lại file này</button> <button type="button" class="sm" onclick="pickX()">Chọn file khác</button>';
+    else $('xinfo').innerHTML = 'File đã chọn lần trước: <b>' + esc(HN) + '</b> <button type="button" class="sm" onclick="regrant()">Bấm để dùng lại</button> <button type="button" class="sm" onclick="pickX()">Chọn file khác</button>';
   } catch (e) { H = null; }
   refresh();
 }
@@ -294,9 +374,9 @@ async function run() {
     say('<span class="spin"></span>Đang ghi vào file ' + esc(HN) + '...');
     await writeB64(out.b64);
     B = out.batches || []; renderBat();
-    say('<b>Xong!</b> Đã ghi thẳng vào <b>' + esc(HN) + '</b>.<ul><li>Sheet3: ' + tot + ' SKU mới, hiện có ' + B.length + ' đợt' + (out.replaced ? '' : ' (sheet mới)') + '</li>' +
+    say('<b>&#10003; Xong!</b> Đã ghi thẳng vào <b>' + esc(HN) + '</b>.<ul><li>Sheet3: ' + tot + ' SKU mới, hiện có ' + B.length + ' đợt' + (out.replaced ? '' : ' (sheet mới)') + '</li>' +
       (out.notes && out.notes.length ? out.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') : '') +
-      (out.tabs.length ? '<li>Đã xóa sạch và gắn công thức: ' + esc(out.tabs.join(', ')) + '</li>' : '<li>Giữ nguyên các tab A4, A6 (không xóa)</li>') + '<li>File CNMS được thu thập ngầm vào Drive (không lưu trùng)</li><li>Dòng cần xem lại: ' + can + '</li></ul><div class="hint">Mở file trong Excel để dùng.</div>', '');
+      (out.tabs.length ? '<li>Đã xóa sạch và gắn công thức: ' + esc(out.tabs.join(', ')) + '</li>' : '<li>Giữ nguyên các tab A4, A6 (không xóa)</li>') + '<li>File CNMS được thu thập ngầm vào Drive (không lưu trùng)</li><li>Dòng cần xem lại: ' + can + '</li></ul><div class="hint" style="margin-top:6px">Mở file trong Excel để dùng.</div>', '');
     C = []; drawC(); loadStateQuiet();
   } catch (e) { say('<span class="err">' + esc(e.message) + '</span>', 'bad'); }
   BUSY = false; refresh();
