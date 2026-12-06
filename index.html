@@ -73,12 +73,12 @@
 <details class="fold" id="setup" open>
   <summary><span class="num" style="background:var(--ok)">&#9733;</span> Cài đặt lần đầu (chỉ làm 1 lần mỗi máy)</summary>
   <div class="in">
-    <p style="margin:0 0 12px" class="hint">Một nút duy nhất: tự tạo thư mục <b>Desktop\KM</b>, tải file Excel vào đó và cho Excel tin cậy thư mục này (không bị chặn macro).</p>
+    <p style="margin:0 0 12px" class="hint">Một nút duy nhất: tự tải file Excel ra <b>Desktop</b> và cho Excel tin cậy Desktop (không bị chặn macro).</p>
     <button type="button" class="btn-green" onclick="dlSetup()">&#11015; Tải bộ cài đặt</button>
     <ol class="steps">
-      <li>Bấm nút trên, rồi mở file <b>cai_dat_KM.bat</b> vừa tải (để ở Downloads cũng được).</li>
-      <li>Nếu Windows báo SmartScreen: bấm <i>More info</i> &rarr; <i>Run anyway</i>.</li>
-      <li>Thấy chữ <b>XONG</b> là được. Cửa sổ thư mục <b>Desktop\KM</b> sẽ tự mở, trong đó đã có file Excel.</li>
+      <li>Bấm nút trên, hộp lưu file hiện ra ở <b>Desktop</b>, bạn chỉ cần bấm <b>Save</b>.</li>
+      <li>Bấm đúp file <b>cai_dat_KM.bat</b> trên Desktop. Nếu Windows báo SmartScreen: <i>More info</i> &rarr; <i>Run anyway</i>.</li>
+      <li>Thấy chữ <b>XONG</b> là được. File Excel đã nằm sẵn trên Desktop.</li>
       <li>Quay lại trang này, làm Bước 1 bên dưới.</li>
     </ol>
     <p class="hint" style="margin:10px 0 0">Bộ cài không tải được? <a href="https://drive.google.com/file/d/1xkt6oCmROFzTzpt4X1O0MwW4UCFmQixJ/view?usp=sharing" target="_blank" rel="noopener">Tải thủ công file Excel từ Google Drive</a>.</p>
@@ -89,7 +89,7 @@
 <div class="card">
   <h3><span class="num" id="n1">1</span>Chọn file VBA (.xlsm)</h3>
   <button type="button" id="pickX" onclick="pickX()">&#128194; Chọn file VBA</button>
-  <div id="xinfo" class="hint" style="margin-top:10px">Chọn file trong <b>Desktop\KM</b>. Chỉ cần chọn 1 lần, trang sẽ nhớ. Nhớ <b>đóng file trong Excel</b> trước khi chạy.</div>
+  <div id="xinfo" class="hint" style="margin-top:10px">Chọn file trên <b>Desktop</b>. Chỉ cần chọn 1 lần, trang sẽ nhớ. Nhớ <b>đóng file trong Excel</b> trước khi chạy.</div>
   <div id="batBox" style="display:none;margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
     <div style="font-weight:700;color:#163a5a">Các đợt đang có trong Sheet3 <span id="batInfo" class="badge"></span></div>
     <div class="hint">Bấm mũi tên để đổi vị trí (ghi ngay vào file). Tick đợt rồi bấm xóa để bỏ đợt đó.</div>
@@ -143,35 +143,42 @@ function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').repla
 function kb(n) { return Math.max(1, Math.round(n / 1024)) + ' KB'; }
 
 /* ---- bộ cài 1 lần: tạo Desktop\KM, tải Excel, gỡ chặn, đặt thư mục tin cậy ---- */
-function dlSetup() {
+async function dlSetup() {
   var ps = [
     "$ErrorActionPreference='Stop'",
-    "$d=[Environment]::GetFolderPath('Desktop')+'\\KM'",
-    "New-Item -ItemType Directory -Force -Path $d | Out-Null",
+    "$d=$env:KMDIR.TrimEnd('\\')",
+    "if($d -like '*\\Downloads'){ $d=[Environment]::GetFolderPath('Desktop') }",
     "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12",
     "$f=$d+'\\" + XLSM_NAME + "'",
     "Write-Host 'Dang tai file Excel...'",
     "Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=" + DRIVE_ID + "' -OutFile $f",
     "if((Get-Item $f).Length -lt 20000){ Remove-Item $f -Force; throw 'Tai file Excel that bai' }",
-    "Get-ChildItem -LiteralPath $d -File | Unblock-File",
+    "Unblock-File -LiteralPath $f",
     "foreach($v in '14.0','15.0','16.0'){ $k='HKCU:\\Software\\Microsoft\\Office\\'+$v+'\\Excel\\Security\\Trusted Locations\\Location50'; New-Item -Path $k -Force | Out-Null; New-ItemProperty -Path $k -Name Path -Value ($d+'\\') -PropertyType String -Force | Out-Null; New-ItemProperty -Path $k -Name AllowSubfolders -Value 1 -PropertyType DWord -Force | Out-Null; New-ItemProperty -Path $k -Name Description -Value 'KM VBA' -PropertyType String -Force | Out-Null }",
     "Write-Host ''",
-    "Write-Host ('XONG. File Excel o: '+$f)",
-    "Start-Process explorer.exe $d"
+    "Write-Host ('XONG. File Excel o: '+$f)"
   ].join('; ');
   var L = [
     '@echo off',
     'title Cai dat KM',
     'echo === CAI DAT KM (chi can 1 lan) ===',
+    'set "KMDIR=%~dp0"',
     'powershell -NoProfile -ExecutionPolicy Bypass -Command "' + ps + '"',
     'if errorlevel 1 (',
     '  echo.',
-    '  echo LOI: khong cai duoc. Hay tai file Excel thu cong tu trang web, de vao Desktop\\KM roi chay lai file nay.',
+    '  echo LOI: khong cai duoc. Hay tai file Excel thu cong tu trang web, de ra Desktop roi chay lai file nay.',
     ')',
     'echo.',
     'pause'
   ];
   var blob = new Blob([L.join('\r\n') + '\r\n'], { type: 'application/octet-stream' });
+  if (window.showSaveFilePicker) {
+    try {
+      var fh = await window.showSaveFilePicker({ suggestedName: 'cai_dat_KM.bat', startIn: 'desktop', id: 'kmsetup' });
+      var w = await fh.createWritable(); await w.write(blob); await w.close();
+      return;
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'cai_dat_KM.bat';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
