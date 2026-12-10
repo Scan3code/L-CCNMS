@@ -73,13 +73,13 @@
 <details class="fold" id="setup" open>
   <summary><span class="num" style="background:var(--ok)">&#9733;</span> Cài đặt lần đầu (chỉ làm 1 lần mỗi máy)</summary>
   <div class="in">
-    <p style="margin:0 0 12px" class="hint">Máy đã cài rồi thì bỏ qua phần này. Bộ cài làm 3 việc: cho Excel tin cậy thư mục (không bị chặn macro), tải file form ra <b>Desktop</b>, rồi mở thư mục cho bạn. Thường xong trong dưới 30 giây.</p>
+    <p style="margin:0 0 12px" class="hint">Máy đã cài rồi thì bỏ qua phần này. Bộ cài làm 3 việc: cho Excel tin cậy thư mục (không bị chặn macro), tạo file <b>FORM ĐÁNH BẢNG.xlsm</b> ngay <b>cạnh bộ cài</b> (nên lưu bộ cài ở Desktop, hộp lưu mở sẵn ở Desktop), rồi mở thư mục cho bạn. Đã có file cùng tên thì file cũ được đổi tên giữ lại, không mất dữ liệu. Thường xong trong vài giây.</p>
     <button type="button" class="btn-green" onclick="dlSetup()">&#11015; Tải bộ cài đặt</button>
     <div id="setupInfo" class="hint" style="margin-top:8px">Đang kiểm tra file form...</div>
     <ol class="steps">
       <li>Bấm nút xanh ở trên, hộp lưu file hiện ra ở <b>Desktop</b>, bấm <b>Save</b>.</li>
       <li>Bấm đúp file <b>cai_dat_KM.bat</b> vừa lưu. Nếu Windows báo SmartScreen: <i>More info</i> &rarr; <i>Run anyway</i>. Cửa sổ đen hiện 3 bước [1/3] [2/3] [3/3], cứ để nó chạy.</li>
-      <li>Thấy chữ <b>XONG</b> màu xanh là được: file Excel đã nằm trên Desktop (thư mục tự mở). Báo <b>LOI</b> màu đỏ thì làm theo dòng hướng dẫn ngay bên dưới chữ LOI, hoặc dùng link tải thủ công ở dưới.</li>
+      <li>Thấy chữ <b>XONG</b> màu xanh là được: file <b>FORM ĐÁNH BẢNG.xlsm</b> đã nằm cạnh bộ cài (thư mục tự mở). Báo <b>LOI</b> màu đỏ thì làm theo dòng hướng dẫn ngay bên dưới chữ LOI, hoặc dùng link tải thủ công ở dưới.</li>
       <li>Quay lại trang này, làm Bước 1 bên dưới.</li>
     </ol>
     <p class="hint" style="margin:10px 0 0">Bộ cài không tải được? <a href="https://drive.google.com/uc?export=download&confirm=t&id=1wYSj3lRUI5zKP2MP3HDlzqpHMNZ71Uif">Tải thủ công file Excel từ Google Drive</a>.</p>
@@ -172,9 +172,11 @@ function GetFile([string]$u, [string]$out) {
   return $false
 }
 $d = ([string]$env:KMDIR).TrimEnd('\')
-if ($d -eq '' -or $d -like '*\Downloads') { $d = [Environment]::GetFolderPath('Desktop') }
+if ($d -eq '') { $d = [Environment]::GetFolderPath('Desktop') }
 try {
-  $f = Join-Path $d '__NAME__'
+  $fname = 'FORM ' + [char]0x110 + [char]0xC1 + 'NH B' + [char]0x1EA2 + 'NG.xlsm'
+  $f = Join-Path $d $fname
+  $bk = ''
   $tmp = Join-Path $env:PUBLIC 'km_download.tmp'
   Say ('Thu muc cai dat: ' + $d) Cyan
   Write-Host ''
@@ -207,7 +209,12 @@ try {
   $urls = @('https://drive.usercontent.google.com/download?id=__ID__&export=download&confirm=t', 'https://drive.usercontent.google.com/download?id=__ID__&export=download&confirm=t', 'https://drive.google.com/uc?export=download&confirm=t&id=__ID__')
   if (-not $got) { foreach ($u in $urls) { if (GetFile $u $tmp) { $got = $true; break } } }
   if ($got) {
-    Move-Item -LiteralPath $tmp -Destination $f -Force
+    if (Test-Path -LiteralPath $f) {
+      $bk = Join-Path $d ('FORM cu ' + (Get-Date -Format 'yyyy-MM-dd HHmm') + '.xlsm')
+      Move-Item -LiteralPath $f -Destination $bk -Force
+    }
+    try { Move-Item -LiteralPath $tmp -Destination $f -Force }
+    catch { if ($bk -ne '' -and (Test-Path -LiteralPath $bk)) { Move-Item -LiteralPath $bk -Destination $f -Force }; throw }
     try { Unblock-File -LiteralPath $f } catch {}
     Say ('      OK, ' + [math]::Round((Get-Item -LiteralPath $f).Length / 1KB) + ' KB, ' + [math]::Round($sw.Elapsed.TotalSeconds) + ' giay') Green
   } elseif (IsXlsx $f) {
@@ -219,6 +226,7 @@ try {
   Write-Host ''
   Say '=== XONG ===' Green
   Say ('File Excel: ' + $f) Green
+  if ($bk -ne '') { Say ('File cu (con du lieu cu) da doi ten thanh: ' + $bk) Yellow }
   Say 'Quay lai trang web, lam Buoc 1 (chon file nay).' Green
   Start-Process explorer.exe -ArgumentList ('/select,"' + $f + '"')
 } catch {
@@ -254,7 +262,7 @@ exit /b
   var blob = new Blob([text], { type: 'application/octet-stream' });
   if (window.showSaveFilePicker) {
     try {
-      var fh = await window.showSaveFilePicker({ suggestedName: 'cai_dat_KM.bat', startIn: 'desktop', id: 'kmsetup' });
+      var fh = await window.showSaveFilePicker({ suggestedName: 'cai_dat_KM.bat', startIn: 'desktop' });
       var w = await fh.createWritable(); await w.write(blob); await w.close();
       return;
     } catch (e) { if (e && e.name === 'AbortError') return; }
