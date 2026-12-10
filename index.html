@@ -75,13 +75,14 @@
   <div class="in">
     <p style="margin:0 0 12px" class="hint">Máy đã cài rồi thì bỏ qua phần này. Bộ cài làm 3 việc: cho Excel tin cậy thư mục (không bị chặn macro), tải file form ra <b>Desktop</b>, rồi mở thư mục cho bạn. Thường xong trong dưới 30 giây.</p>
     <button type="button" class="btn-green" onclick="dlSetup()">&#11015; Tải bộ cài đặt</button>
+    <div id="setupInfo" class="hint" style="margin-top:8px">Đang kiểm tra file form...</div>
     <ol class="steps">
       <li>Bấm nút xanh ở trên, hộp lưu file hiện ra ở <b>Desktop</b>, bấm <b>Save</b>.</li>
       <li>Bấm đúp file <b>cai_dat_KM.bat</b> vừa lưu. Nếu Windows báo SmartScreen: <i>More info</i> &rarr; <i>Run anyway</i>. Cửa sổ đen hiện 3 bước [1/3] [2/3] [3/3], cứ để nó chạy.</li>
       <li>Thấy chữ <b>XONG</b> màu xanh là được: file Excel đã nằm trên Desktop (thư mục tự mở). Báo <b>LOI</b> màu đỏ thì làm theo dòng hướng dẫn ngay bên dưới chữ LOI, hoặc dùng link tải thủ công ở dưới.</li>
       <li>Quay lại trang này, làm Bước 1 bên dưới.</li>
     </ol>
-    <p class="hint" style="margin:10px 0 0">Bộ cài không tải được? <a href="https://drive.google.com/uc?export=download&confirm=t&id=1xkt6oCmROFzTzpt4X1O0MwW4UCFmQixJ">Tải thủ công file Excel từ Google Drive</a>.</p>
+    <p class="hint" style="margin:10px 0 0">Bộ cài không tải được? <a href="https://drive.google.com/uc?export=download&confirm=t&id=1wYSj3lRUI5zKP2MP3HDlzqpHMNZ71Uif">Tải thủ công file Excel từ Google Drive</a>.</p>
   </div>
 </details>
 
@@ -128,13 +129,14 @@
 <button type="button" class="go" id="go" onclick="run()" disabled>&#9654; Lọc và ghi vào FORM ĐÁNH BẢNG</button>
 <div id="st"></div>
 
-<div class="card" id="guideCard"><h3><span class="num">3</span>Sau khi lọc xong: dùng tool mới</h3><div id="guideStatic"></div></div> <footer><button type="button" onclick="ping()">Kiểm tra kết nối</button></footer>
+<div class="card" id="guideCard"><h3><span class="num">3</span>Sau khi lọc xong: dùng tool mới</h3><div id="guideStatic"></div></div>
+<footer><button type="button" onclick="ping()">Kiểm tra kết nối</button></footer>
 
 <script>
 /* ====== CẤU HÌNH ====== */
 var API_URL = 'https://script.google.com/macros/s/AKfycbyoYF3L5rrT55wbM-idtHLowgJQwO_bAXt5QIIcrpxCxxSJXqZQ1-2Fs0L9waMsmMQo/exec';
 var KEY = 'km-lWWVxE9UNaRNY_w49zcOHc8o6FzE4f6F';   // phải GIỐNG HỆT VBA_KEY_ trong VbaExport.gs
-var DRIVE_ID = '1xkt6oCmROFzTzpt4X1O0MwW4UCFmQixJ';  // file Excel trên Drive
+var DRIVE_ID = '1wYSj3lRUI5zKP2MP3HDlzqpHMNZ71Uif';  // file Excel trên Drive
 var XLSM_NAME = 'KM_BoMay.xlsm';                     // tên file sẽ lưu trong Desktop\KM
 /* ====================== */
 var H = null, HN = '', C = [], BUSY = false, PEND = 0, B = [];
@@ -143,10 +145,165 @@ function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').repla
 function kb(n) { return Math.max(1, Math.round(n / 1024)) + ' KB'; }
 
 /* ---- bộ cài 1 lần: tạo Desktop\KM, tải Excel, gỡ chặn, đặt thư mục tin cậy ---- */
-/* ====== BỘ CÀI v2: tạo .bat chạy PowerShell trong bộ nhớ (không viết 1 dòng dài, không dính tên Windows có dấu) ======    Thứ tự: 1) tin cậy thư mục (không cần mạng)  2) tải FORM (curl.exe, tự thử lại, kiểm tra đúng file Excel)  3) báo kết quả + mở thư mục.    Tải hỏng thì giữ nguyên file cũ, mở trình duyệt để tải tay. */ async function dlSetup() {   var PS = String.raw`#PS-START $ErrorActionPreference = 'Stop' $ProgressPreference = 'SilentlyContinue' try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {} function Say([string]$m, [string]$c) { Write-Host $m -ForegroundColor $c } function IsXlsx([string]$p) {   if (-not (Test-Path -LiteralPath $p)) { return $false }   if ((Get-Item -LiteralPath $p).Length -lt 20000) { return $false }   $h = [IO.File]::OpenRead($p)   try { $a = $h.ReadByte(); $b = $h.ReadByte() } finally { $h.Close() }   return ($a -eq 80 -and $b -eq 75) } function GetFile([string]$u, [string]$out) {   if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force }   try {     if (Get-Command curl.exe -ErrorAction SilentlyContinue) { & curl.exe -L -s --fail --connect-timeout 8 --max-time 45 -o $out $u | Out-Null }     else { (New-Object Net.WebClient).DownloadFile($u, $out) }   } catch {}   if (IsXlsx $out) { return $true }   if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force }   return $false } $d = ([string]$env:KMDIR).TrimEnd('\') if ($d -eq '' -or $d -like '*\Downloads') { $d = [Environment]::GetFolderPath('Desktop') } try {   $f = Join-Path $d '__NAME__'   $tmp = Join-Path $env:PUBLIC 'km_download.tmp'   Say ('Thu muc cai dat: ' + $d) Cyan   Write-Host ''   Say '[1/3] Cho Excel tin cay thu muc nay (de khong bi chan macro)...' Yellow   $trusted = 0   foreach ($v in '14.0','15.0','16.0') {     try {       $k = 'HKCU:\Software\Microsoft\Office\' + $v + '\Excel\Security\Trusted Locations\Location50'       New-Item -Path $k -Force | Out-Null       New-ItemProperty -Path $k -Name Path -Value ($d + '\') -PropertyType String -Force | Out-Null       New-ItemProperty -Path $k -Name AllowSubfolders -Value 1 -PropertyType DWord -Force | Out-Null       New-ItemProperty -Path $k -Name Description -Value 'KM VBA' -PropertyType String -Force | Out-Null       $trusted++     } catch {}   }   if ($trusted -gt 0) { Say '      OK' Green } else { Say '      Khong ghi duoc (may bi khoa). Sau nay mo file Excel thi bam Enable Content.' Yellow }   Write-Host ''   Say '[2/3] Tai FORM DANH BANG tu Google Drive (thuong duoi 10 giay)...' Yellow   $sw = [Diagnostics.Stopwatch]::StartNew()   $urls = @('https://drive.usercontent.google.com/download?id=__ID__&export=download&confirm=t', 'https://drive.usercontent.google.com/download?id=__ID__&export=download&confirm=t', 'https://drive.google.com/uc?export=download&confirm=t&id=__ID__')   $got = $false   foreach ($u in $urls) { if (GetFile $u $tmp) { $got = $true; break } }   if ($got) {     Move-Item -LiteralPath $tmp -Destination $f -Force     try { Unblock-File -LiteralPath $f } catch {}     Say ('      OK, ' + [math]::Round((Get-Item -LiteralPath $f).Length / 1KB) + ' KB, ' + [math]::Round($sw.Elapsed.TotalSeconds) + ' giay') Green   } elseif (IsXlsx $f) {     Say '      Khong tai duoc ban moi. GIU NGUYEN file cu dang co trong thu muc nay.' Yellow   } else { throw 'NODL' }   Write-Host ''   Say '[3/3] Kiem tra file...' Yellow   if (IsXlsx $f) { Say '      OK, file hop le' Green } else { throw 'File Excel khong hop le' }   Write-Host ''   Say '=== XONG ===' Green   Say ('File Excel: ' + $f) Green   Say 'Quay lai trang web, lam Buoc 1 (chon file nay).' Green   Start-Process explorer.exe -ArgumentList ('/select,"' + $f + '"') } catch {   Write-Host ''   if ($_.Exception.Message -eq 'NODL') {     Say 'LOI: khong tai duoc file Excel (mang yeu hoac file tren Drive chua bat chia se).' Red     Say 'Buoc [1/3] da xong. Da mo trinh duyet de ban tai tay.' Yellow     Say ('Tai xong, chep file vao thu muc: ' + $d) Yellow     Start-Process 'https://drive.google.com/uc?export=download&id=__ID__'   } else {     Say ('LOI: ' + $_.Exception.Message) Red     Say 'Neu file Excel dang mo thi dong lai roi bam dup file cai dat lan nua.' Yellow   } } `;   PS = PS.replace(/__ID__/g, DRIVE_ID).replace(/__NAME__/g, XLSM_NAME);   var HEAD = String.raw`@echo off title Cai dat KM echo. echo === CAI DAT KM - chi can lam 1 lan, khoang 10-30 giay === echo. set "KMDIR=%~dp0" set "KMBAT=%~f0" powershell -NoProfile -ExecutionPolicy Bypass -Command "$raw=[IO.File]::ReadAllText($env:KMBAT); & ([ScriptBlock]::Create($raw.Substring($raw.IndexOf('#'+'PS-START'))))" echo. pause exit /b `;   var text = (HEAD + PS).replace(/
-?
-/g, '
-');   var blob = new Blob([text], { type: 'application/octet-stream' });   if (window.showSaveFilePicker) {     try {       var fh = await window.showSaveFilePicker({ suggestedName: 'cai_dat_KM.bat', startIn: 'desktop', id: 'kmsetup' });       var w = await fh.createWritable(); await w.write(blob); await w.close();       return;     } catch (e) { if (e && e.name === 'AbortError') return; }   }   var a = document.createElement('a');   a.href = URL.createObjectURL(blob); a.download = 'cai_dat_KM.bat';   document.body.appendChild(a); a.click(); document.body.removeChild(a);   setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000); } /* hướng dẫn dùng tool mới sau khi lọc xong (hiện sau khi lọc và luôn có 1 thẻ cuối trang) */ function guideSteps(name) {   return '<ol class="steps">' +     '<li>Mở file <b>' + esc(name || 'FORM ĐÁNH BẢNG') + '</b> bằng Excel. Nếu hiện thanh vàng thì bấm <b>Enable Content</b> (Bật nội dung). Không bấm thì Ctrl + K không chạy.</li>' +     '<li>Chọn tab <b>A4 auto</b> (làm bảng A4) hoặc <b>A6 auto</b> (làm thẻ A6).</li>' +     '<li>Gõ <b>SKU</b> vào cột SKU, mỗi dòng 1 mã rồi bấm Enter. <b>Nhãn hiệu, Tên, ĐVT, Giá bán, Giá KM, Thời gian, Khuyến mãi tự hiện đầy đủ</b>, không cần gõ gì thêm. Để trống 1 dòng là bắt đầu bảng mới. Ở tab A4 auto: 1 đến 4 dòng là bảng chia ô, từ 5 dòng là bảng liệt kê.</li>' +     '<li>Bấm <b>Ctrl + K</b> rồi chọn <b>A4 tự động</b>, <b>A6 tự động</b> hoặc <b>Làm tự động</b> (cả hai). PowerPoint tự ra bảng.</li></ol>' +     '<div class="hint">SKU ra trống hoặc báo không có giá: mã đó không có trong Sheet3, hãy lọc thêm file CNMS chứa mã đó.</div>'; } function showGuide() {   $('st').insertAdjacentHTML('beforeend', '<div class="box" style="background:#fff;border-color:#9fd5ad"><b>&#9654; Việc tiếp theo: dùng tool mới</b>' + guideSteps(HN) + '</div>'); } window.addEventListener('load', function () { var g = $('guideStatic'); if (g) g.innerHTML = guideSteps(); }); async function dlSetupOld() {
+/* ====== BỘ CÀI v2: tạo .bat chạy PowerShell trong bộ nhớ (không viết 1 dòng dài, không dính tên Windows có dấu) ======
+   Thứ tự: 1) tin cậy thư mục (không cần mạng)  2) tải FORM (curl.exe, tự thử lại, kiểm tra đúng file Excel)  3) báo kết quả + mở thư mục.
+   Tải hỏng thì giữ nguyên file cũ, mở trình duyệt để tải tay. */
+async function dlSetup() {
+  var PS = String.raw`#PS-START
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+function Say([string]$m, [string]$c) { Write-Host $m -ForegroundColor $c }
+function IsXlsx([string]$p) {
+  if (-not (Test-Path -LiteralPath $p)) { return $false }
+  if ((Get-Item -LiteralPath $p).Length -lt 20000) { return $false }
+  $h = [IO.File]::OpenRead($p)
+  try { $a = $h.ReadByte(); $b = $h.ReadByte() } finally { $h.Close() }
+  return ($a -eq 80 -and $b -eq 75)
+}
+function GetFile([string]$u, [string]$out) {
+  if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force }
+  try {
+    if (Get-Command curl.exe -ErrorAction SilentlyContinue) { & curl.exe -L -s --fail --connect-timeout 8 --max-time 45 -o $out $u | Out-Null }
+    else { (New-Object Net.WebClient).DownloadFile($u, $out) }
+  } catch {}
+  if (IsXlsx $out) { return $true }
+  if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force }
+  return $false
+}
+$d = ([string]$env:KMDIR).TrimEnd('\')
+if ($d -eq '' -or $d -like '*\Downloads') { $d = [Environment]::GetFolderPath('Desktop') }
+try {
+  $f = Join-Path $d '__NAME__'
+  $tmp = Join-Path $env:PUBLIC 'km_download.tmp'
+  Say ('Thu muc cai dat: ' + $d) Cyan
+  Write-Host ''
+  Say '[1/3] Cho Excel tin cay thu muc nay (de khong bi chan macro)...' Yellow
+  $trusted = 0
+  foreach ($v in '14.0','15.0','16.0') {
+    try {
+      $k = 'HKCU:\Software\Microsoft\Office\' + $v + '\Excel\Security\Trusted Locations\Location50'
+      New-Item -Path $k -Force | Out-Null
+      New-ItemProperty -Path $k -Name Path -Value ($d + '\') -PropertyType String -Force | Out-Null
+      New-ItemProperty -Path $k -Name AllowSubfolders -Value 1 -PropertyType DWord -Force | Out-Null
+      New-ItemProperty -Path $k -Name Description -Value 'KM VBA' -PropertyType String -Force | Out-Null
+      $trusted++
+    } catch {}
+  }
+  if ($trusted -gt 0) { Say '      OK' Green } else { Say '      Khong ghi duoc (may bi khoa). Sau nay mo file Excel thi bam Enable Content.' Yellow }
+  Write-Host ''
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  $got = $false
+  $bi = $raw.IndexOf('#' + 'B64-START')
+  if ($bi -ge 0) {
+    Say '[2/3] Lay FORM DANH BANG co san trong bo cai (khong can mang)...' Yellow
+    try {
+      $bytes = [Convert]::FromBase64String(($raw.Substring($bi + 10)) -replace '\s', '')
+      [IO.File]::WriteAllBytes($tmp, $bytes)
+      if (IsXlsx $tmp) { $got = $true }
+    } catch {}
+  }
+  if (-not $got) { Say '[2/3] Bo cai khong kem file, tai tu Google Drive (co the cham)...' Yellow }
+  $urls = @('https://drive.usercontent.google.com/download?id=__ID__&export=download&confirm=t', 'https://drive.usercontent.google.com/download?id=__ID__&export=download&confirm=t', 'https://drive.google.com/uc?export=download&confirm=t&id=__ID__')
+  if (-not $got) { foreach ($u in $urls) { if (GetFile $u $tmp) { $got = $true; break } } }
+  if ($got) {
+    Move-Item -LiteralPath $tmp -Destination $f -Force
+    try { Unblock-File -LiteralPath $f } catch {}
+    Say ('      OK, ' + [math]::Round((Get-Item -LiteralPath $f).Length / 1KB) + ' KB, ' + [math]::Round($sw.Elapsed.TotalSeconds) + ' giay') Green
+  } elseif (IsXlsx $f) {
+    Say '      Khong tai duoc ban moi. GIU NGUYEN file cu dang co trong thu muc nay.' Yellow
+  } else { throw 'NODL' }
+  Write-Host ''
+  Say '[3/3] Kiem tra file...' Yellow
+  if (IsXlsx $f) { Say '      OK, file hop le' Green } else { throw 'File Excel khong hop le' }
+  Write-Host ''
+  Say '=== XONG ===' Green
+  Say ('File Excel: ' + $f) Green
+  Say 'Quay lai trang web, lam Buoc 1 (chon file nay).' Green
+  Start-Process explorer.exe -ArgumentList ('/select,"' + $f + '"')
+} catch {
+  Write-Host ''
+  if ($_.Exception.Message -eq 'NODL') {
+    Say 'LOI: khong tai duoc file Excel (mang yeu hoac file tren Drive chua bat chia se).' Red
+    Say 'Buoc [1/3] da xong. Da mo trinh duyet de ban tai tay.' Yellow
+    Say ('Tai xong, chep file vao thu muc: ' + $d) Yellow
+    Start-Process 'https://drive.google.com/uc?export=download&id=__ID__'
+  } else {
+    Say ('LOI: ' + $_.Exception.Message) Red
+    Say 'Neu file Excel dang mo thi dong lai roi bam dup file cai dat lan nua.' Yellow
+  }
+}
+`;
+  PS = PS.replace(/__ID__/g, DRIVE_ID).replace(/__NAME__/g, XLSM_NAME);
+  var HEAD = String.raw`@echo off
+title Cai dat KM
+echo.
+echo === CAI DAT KM - chi can lam 1 lan, khoang 10-30 giay ===
+echo.
+set "KMDIR=%~dp0"
+set "KMBAT=%~f0"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$raw=[IO.File]::ReadAllText($env:KMBAT); $a=$raw.IndexOf('#'+'PS-START'); $b=$raw.IndexOf('#'+'B64-START'); if($b -lt 0){$b=$raw.Length}; & ([ScriptBlock]::Create($raw.Substring($a,$b-$a)))"
+echo.
+pause
+exit /b
+`;
+  var form = FORM || await prefetchForm();
+  if (!form) { FORMP = null; form = await prefetchForm(); }
+  var text = (HEAD + PS).replace(/\r?\n/g, '\r\n');
+  if (form) text += '#B64-START\r\n' + toB64(form) + '\r\n';
+  var blob = new Blob([text], { type: 'application/octet-stream' });
+  if (window.showSaveFilePicker) {
+    try {
+      var fh = await window.showSaveFilePicker({ suggestedName: 'cai_dat_KM.bat', startIn: 'desktop', id: 'kmsetup' });
+      var w = await fh.createWritable(); await w.write(blob); await w.close();
+      return;
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'cai_dat_KM.bat';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+}
+/* FILE FORM đặt cạnh index.html (tên KM_BoMay.xlsm) hoặc link GitHub raw. Trang tự tải sẵn khi mở, bấm nút là có ngay. */
+var XLSM_URLS = ['KM_BoMay.xlsm'];   /* để file trên GitHub thì thêm: 'https://raw.githubusercontent.com/TEN/REPO/main/KM_BoMay.xlsm' */
+var FORM = null, FORMP = null;
+function prefetchForm() {
+  if (FORMP) return FORMP;
+  FORMP = (async function () {
+    for (var i = 0; i < XLSM_URLS.length; i++) {
+      try {
+        var u = XLSM_URLS[i], r = await fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) continue;
+        var b = new Uint8Array(await r.arrayBuffer());
+        if (b.length > 20000 && b[0] === 80 && b[1] === 75) { FORM = b; return b; }
+      } catch (e) { }
+    }
+    return null;
+  })();
+  return FORMP;
+}
+function toB64(u8) { var s = '', i, CH = 0x8000; for (i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH)); return btoa(s); }
+/* hướng dẫn dùng tool mới sau khi lọc xong (hiện sau khi lọc và luôn có 1 thẻ cuối trang) */
+function guideSteps(name) {
+  return '<ol class="steps">' +
+    '<li>Mở file <b>' + esc(name || 'FORM ĐÁNH BẢNG') + '</b> bằng Excel. Nếu hiện thanh vàng thì bấm <b>Enable Content</b> (Bật nội dung). Không bấm thì Ctrl + K không chạy.</li>' +
+    '<li>Chọn tab <b>A4 auto</b> (làm bảng A4) hoặc <b>A6 auto</b> (làm thẻ A6).</li>' +
+    '<li>Gõ <b>SKU</b> vào cột SKU, mỗi dòng 1 mã rồi bấm Enter. <b>Nhãn hiệu, Tên, ĐVT, Giá bán, Giá KM, Thời gian, Khuyến mãi tự hiện đầy đủ</b>, không cần gõ gì thêm. Để trống 1 dòng là bắt đầu bảng mới. Ở tab A4 auto: 1 đến 4 dòng là bảng chia ô, từ 5 dòng là bảng liệt kê.</li>' +
+    '<li>Bấm <b>Ctrl + K</b> rồi chọn <b>A4 tự động</b>, <b>A6 tự động</b> hoặc <b>Làm tự động</b> (cả hai). PowerPoint tự ra bảng.</li></ol>' +
+    '<div class="hint">SKU ra trống hoặc báo không có giá: mã đó không có trong Sheet3, hãy lọc thêm file CNMS chứa mã đó.</div>';
+}
+function showGuide() {
+  $('st').insertAdjacentHTML('beforeend', '<div class="box" style="background:#fff;border-color:#9fd5ad"><b>&#9654; Việc tiếp theo: dùng tool mới</b>' + guideSteps(HN) + '</div>');
+}
+window.addEventListener('load', function () {
+  var g = $('guideStatic'); if (g) g.innerHTML = guideSteps();
+  prefetchForm().then(function (f) {
+    var i = $('setupInfo'); if (!i) return;
+    i.innerHTML = f ? '<span class="okc">&#10003;</span> Sẵn sàng: bộ cài đã kèm sẵn file form (' + kb(f.length) + '), bấm là có ngay, không cần mạng.'
+      : '<span class="err">Chưa thấy file KM_BoMay.xlsm cạnh trang web</span>, bộ cài sẽ tải từ Google Drive (chậm hơn).';
+  });
+});
+async function dlSetupOld() {
   var ps = [
     "$ErrorActionPreference='Stop'",
     "$d=$env:KMDIR.TrimEnd('\\')",
