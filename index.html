@@ -104,7 +104,7 @@
 <div class="card">
   <h3><span class="num">2</span>Thả file CNMS cần lọc (.xlsx)</h3>
   <input type="file" id="fc" multiple accept=".xlsx" style="display:none" onchange="addFiles(Array.prototype.slice.call(this.files||[])); this.value=''">
-  <div class="drop" id="drop" onclick="document.getElementById('fc').click()">&#128229; <b>Kéo thả file CNMS vào đây</b><div class="hint">hoặc bấm để chọn (chọn được nhiều file)</div></div>
+  <details class="fold" id="mailGuide" open>   <summary><span class="num" style="background:#0f6cbd">&#9993;</span> Chưa có file? Lấy từ mail thông báo KM <span class="hint" style="font-weight:400">(Outlook)</span></summary>   <div class="in">     <ol class="steps">       <li>Mở <b>mail thông báo KM</b> trong Outlook (ứng dụng trên máy hoặc outlook.office.com).</li>       <li>Tìm <b>file đính kèm đuôi .xlsx</b>: ô nhỏ có biểu tượng Excel nằm ngay dưới tiêu đề mail (hoặc cuối nội dung mail).</li>       <li><b>Cách nhanh:</b> kéo ô file đó thả thẳng vào khung <b>"Kéo thả file CNMS"</b> bên dưới. Không thả được thì làm tiếp bước 4.</li>       <li>Bấm mũi tên <b>&#9662;</b> cạnh tên file &rarr; <b>Save as / Lưu thành</b> (hoặc <b>Download / Tải xuống</b>) &rarr; lưu vào Desktop hoặc Downloads.</li>       <li>Quay lại đây, bấm khung bên dưới rồi chọn file vừa lưu. Mail có nhiều file thì giữ <kbd>Ctrl</kbd> để chọn cùng lúc.</li>     </ol>     <div class="hint" style="margin-top:8px">       &bull; <b>Không cần mở file bằng Excel trước</b>, thả nguyên file vừa tải.<br>       &bull; Mail chỉ có <b>link</b> (không có file đính kèm): bấm link để tải về rồi thả vào đây.<br>       &bull; File đuôi <b>.xls</b> (cũ) hoặc đuôi khác: mở bằng Excel &rarr; <b>File &rarr; Save As</b> &rarr; chọn <b>Excel Workbook (.xlsx)</b> &rarr; Save, rồi thả vào.<br>       &bull; Không thấy file đính kèm: có thể mail đang nằm trong chuỗi thư cũ, hãy mở mail gốc hoặc tìm trong Outlook theo tên đợt KM.     </div>   </div> </details> <div id="fwarn"></div> <script> window.fileWarn = function (n) {   var e = document.getElementById('fwarn'), g = document.getElementById('mailGuide');   if (e) e.innerHTML = '<div class="box bad" style="margin:0 0 10px"><span class="err"><b>Bỏ qua file "' + String(n).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }) + '"</b>: trang chỉ nhận file <b>.xlsx</b>. Mở file bằng Excel &rarr; File &rarr; Save As &rarr; Excel Workbook (.xlsx) rồi thả lại.</span></div>';   if (g) g.open = true; }; window.addEventListener('load', function () {   var l = document.getElementById('clist'), g = document.getElementById('mailGuide'), w = document.getElementById('fwarn');   if (!l || !g) return;   new MutationObserver(function () { if (l.children.length) { g.open = false; if (w) w.innerHTML = ''; } else g.open = true; }).observe(l, { childList: true }); }); </script>   <div class="drop" id="drop" onclick="document.getElementById('fc').click()">&#128229; <b>Kéo thả file CNMS vào đây</b><div class="hint">hoặc bấm để chọn (chọn được nhiều file)</div></div>
   <div id="clist"></div>
 </div>
 
@@ -296,7 +296,7 @@ function guideSteps(name) {
   return '<ol class="steps">' +
     '<li>Mở file <b>' + esc(name || 'FORM ĐÁNH BẢNG') + '</b> bằng Excel. Nếu hiện thanh vàng thì bấm <b>Enable Content</b> (Bật nội dung). Không bấm thì Ctrl + K không chạy.</li>' +
     '<li>Chọn tab <b>A4 auto</b> (làm bảng A4) hoặc <b>A6 auto</b> (làm thẻ A6).</li>' +
-    '<li>Gõ <b>SKU</b> vào cột SKU, mỗi dòng 1 mã rồi bấm Enter. <b>Nhãn hiệu, Tên, ĐVT, Giá bán, Giá KM, Thời gian, Khuyến mãi tự hiện đầy đủ</b>, không cần gõ gì thêm. Để trống 1 dòng là bắt đầu bảng mới. Ở tab A4 auto: 1 đến 4 dòng là bảng chia ô, từ 5 dòng là bảng liệt kê.</li>' +
+    '<li>Gõ <b>SKU</b> vào cột SKU, mỗi dòng 1 mã rồi bấm Enter. <b>Nhãn hiệu, Tên, ĐVT, Giá bán, Giá KM, Thời gian, Khuyến mãi tự hiện đầy đủ</b>, không cần gõ gì thêm. Để trống 1 dòng là bắt đầu bảng mới. Mỗi bảng A4 làm 1 đến 4 dòng.</li>' +
     '<li>Bấm <b>Ctrl + K</b> rồi chọn <b>A4 tự động</b>, <b>A6 tự động</b> hoặc <b>Làm tự động</b> (cả hai). PowerPoint tự ra bảng.</li></ol>' +
     '<div class="hint">SKU ra trống hoặc báo không có giá: mã đó không có trong Sheet3, hãy lọc thêm file CNMS chứa mã đó.</div>';
 }
@@ -512,7 +512,7 @@ function rm(i) { if (BUSY) return; C.splice(i, 1); drawC(); }
 function addFiles(list) {
   if (BUSY) return;
   list.forEach(function (f) {
-    if (!/\.xlsx$/i.test(f.name) || C.some(function (c) { return c.name === f.name; })) return;
+    if (!/\.xlsx$/i.test(f.name)) { if (window.fileWarn) fileWarn(f.name); return; }     if (C.some(function (c) { return c.name === f.name; })) return;
     var it = { name: f.name, size: f.size, label: f.name.replace(/\.xlsx$/i, ''), b64: null };
     C.push(it); PEND++;
     readB64(f).then(function (b) { PEND--; it.b64 = b; drawC(); }).catch(function () { PEND--; C = C.filter(function (c) { return c !== it; }); drawC(); });
